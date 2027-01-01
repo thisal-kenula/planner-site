@@ -45,6 +45,9 @@ h1{font-size:36px;letter-spacing:-1.6px;line-height:1.1;margin:0 0 4px}
 }
 /* Keep the guide within the visible display. */
 .popup{position:fixed;top:50%;left:50%;right:auto;transform:translate(-50%,-50%);width:min(380px,calc(100vw - 32px));max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;z-index:30}
+ .scroll{overflow:auto;scrollbar-gutter:stable}
+ .days{position:sticky;top:0;z-index:4}
+ .block-time{white-space:normal;overflow-wrap:anywhere}
 </style>
 </head>
 <body>
@@ -139,7 +142,7 @@ function render(){
    const ends=[];
    const placed=g.map(e=>{let lane=ends.findIndex(t=>t<=e.start);if(lane<0)lane=ends.length;ends[lane]=e.end;return {e,lane}});
    placed.forEach(({e,lane})=>{
-    const block=node('div','block');paint(block,e.topic);block.tabIndex=0;
+    const block=node('div','block');paint(block,e.topic);block.tabIndex=0;block.dataset.minutes=String(e.end-e.start);
     const description=time(e.start)+' – '+time(e.end)+' · '+e.topic+' · '+e.venue;
     block.title=description;block.setAttribute('aria-label',description);
     block.style.top=((e.start-START)/SPAN*100)+'%';block.style.height='calc('+((e.end-e.start)/SPAN*100)+'% - 2px)';
@@ -156,11 +159,27 @@ function render(){
  fit();
 }
 function fit(){
- const top=$('scroll').getBoundingClientRect().top;
- const header=$('days').getBoundingClientRect().height,footer=$('totals').getBoundingClientRect().height;
- const scrollbar=$('scroll').offsetHeight-$('scroll').clientHeight;
- const h=Math.max(32,(window.innerHeight-top-header-footer-scrollbar-2)/13);
- document.documentElement.style.setProperty('--hour',h+'px');
+ const scroller=$('scroll');
+ const top=scroller.getBoundingClientRect().top;
+ const viewport=window.innerHeight;
+ // Limit the calendar viewport so its contents can scroll when necessary.
+ const viewportSpace=Math.max(120,viewport-top-2);
+ scroller.style.maxHeight=viewportSpace+'px';
+ const blocks=[...document.querySelectorAll('.block')];
+ const heights=blocks.map(block=>block.style.height);
+ // Measure each block at its natural height at its actual column width.
+ blocks.forEach(block=>{block.style.height='auto'});
+ let minHour=24;
+ blocks.forEach(block=>{
+  const minutes=Number(block.dataset.minutes);
+  if(minutes>0)minHour=Math.max(minHour,(block.getBoundingClientRect().height+2)*60/minutes);
+ });
+ blocks.forEach((block,i)=>{block.style.height=heights[i]});
+ const header=$('days').getBoundingClientRect().height;
+ const footer=$('totals').getBoundingClientRect().height;
+ const scrollbar=scroller.offsetHeight-scroller.clientHeight;
+ const hour=Math.max(minHour,(viewportSpace-header-footer-scrollbar)/13);
+ document.documentElement.style.setProperty('--hour',hour+'px');
 }
 $('notice').textContent=bad.length?'Skipped invalid or out-of-range lines '+bad.join(', ')+'. Use date, 08:30–21:30 time range, topic, venue.':entries.length?'':'No planned sessions yet.';
 function info(open){$('popup').hidden=!open;$('info').setAttribute('aria-expanded',String(open))}
