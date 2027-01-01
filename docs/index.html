@@ -45,7 +45,13 @@ h1{font-size:36px;letter-spacing:-1.6px;line-height:1.1;margin:0 0 4px}
 }
 /* Keep the guide within the visible display. */
 .popup{position:fixed;top:50%;left:50%;right:auto;transform:translate(-50%,-50%);width:min(380px,calc(100vw - 32px));max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;z-index:30}
- </style>
+  .detail-dialog{position:fixed;inset:0;margin:auto;width:min(420px,calc(100vw - 32px));max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;padding:20px 38px 20px 18px;border:1px solid var(--edge);border-left:4px solid var(--accent);border-radius:12px;background:var(--bg);color:var(--fg);box-shadow:0 12px 40px #18283a38}
+ .detail-dialog::backdrop{background:#14223366}
+ .detail-dialog .block-time{font-size:13px;white-space:normal}
+ .detail-dialog .topic{font-size:21px;margin:6px 0;font-weight:750}
+ .detail-dialog .venue{font-size:16px}
+ .detail-close{position:absolute;top:8px;right:8px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:22px;line-height:1;width:30px;height:30px}
+</style>
 </head>
 <body>
 <header>
@@ -63,6 +69,10 @@ h1{font-size:36px;letter-spacing:-1.6px;line-height:1.1;margin:0 0 4px}
  <div class="grid" id="grid"></div>
  <div class="totals" id="totals" aria-label="Planned hours by day"></div>
 </div></div>
+<dialog id="block-detail" class="detail-dialog" aria-labelledby="detail-title">
+ <button class="detail-close" id="detail-close" aria-label="Close details" type="button">×</button>
+ <div id="detail-content"></div>
+</dialog>
 <script>
 const rawLog = "Date, Time, Topic, Venue\n2027-01-04, 09:30 - 11:30, Database Systems, NCC\n2027-01-04, 14:30 - 16:30, Probability \u0026 Statistics, AUD\n\n\n2027-01-05, 13:30 - 14:30, Computer Architecture, LT1\n2027-01-05, 14:30 - 16:30, Finance Management, SR\n2027-01-05, 15:30 - 16:30, Sociology, LR2\n2027-01-05, 16:30 - 18:30, DSA, NCC\n\n2027-01-06, 08:30 - 10:30, Web App Development, NCC\n2027-01-06, 10:30 - 11:30, Software Engineering Principles, CC\n2027-01-06, 12:30 - 13:30, Software Engineering Principles, CC\n2027-01-06, 13:30 - 14:30, Software Testing \u0026 Quality Assurance, CC\n2027-01-06, 12:30 - 14:30, Innovation Management, LT1\n\n2027-01-07, 08:30 - 10:30, Digital Logic Design, LT1\n2027-01-07, 12:30 - 13:30, Computer Architecture, LT1\n\n2027-01-08, 08:30 - 09:30, Digital Logic Design, LT1\n2027-01-08, 09:30 - 10:30, Web App Development, NCC\n2027-01-08, 14:30 - 17:30, Basic Economics, AUD";
 const $=id=>document.getElementById(id);
@@ -112,6 +122,27 @@ function paint(n,topic){const p=palette[topics.indexOf(topic.toLowerCase())%pale
 const today=new Date();
 let week=monday((entries.find(e=>e.date>=key(today))||entries[entries.length-1]||{day:today}).day);
 function hours(minutes){return Number((minutes/60).toFixed(2))+' h'}
+let detailOpener=null;
+function openBlock(block){
+ if(!window.matchMedia('(max-width: 760px)').matches)return;
+ const dialog=$('block-detail'),content=$('detail-content');
+ content.replaceChildren();
+ ['--bg','--fg','--accent','--edge'].forEach(k=>dialog.style.setProperty(k,block.style.getPropertyValue(k)));
+ [...block.children].forEach(child=>{
+  const copy=child.cloneNode(true);
+  if(copy.classList.contains('topic'))copy.id='detail-title';
+  content.append(copy);
+ });
+ detailOpener=block;
+ dialog.showModal();
+}
+$('detail-close').onclick=()=>$('block-detail').close();
+$('block-detail').addEventListener('close',()=>{if(detailOpener&&detailOpener.isConnected)detailOpener.focus();detailOpener=null});
+$('block-detail').addEventListener('click',event=>{
+ if(event.target!==$('block-detail'))return;
+ const r=event.target.getBoundingClientRect();
+ if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)event.target.close();
+});
 function render(){
  const last=add(week,6);
  const hasWeekend=entries.some(e=>e.date>=key(add(week,5))&&e.date<=key(last));
@@ -144,7 +175,10 @@ function render(){
     block.title=description;block.setAttribute('aria-label',description);
     block.style.top=((e.start-START)/SPAN*100)+'%';block.style.height='calc('+((e.end-e.start)/SPAN*100)+'% - 2px)';
     block.style.left='calc('+lane*100/ends.length+'% + 3px)';block.style.width='calc('+100/ends.length+'% - 6px)';
-    block.append(node('div','block-time',time(e.start)+' – '+time(e.end)),node('div','topic',e.topic),node('div','venue',e.venue));col.append(block);
+    block.append(node('div','block-time',time(e.start)+' – '+time(e.end)),node('div','topic',e.topic),node('div','venue',e.venue));
+    block.addEventListener('click',()=>openBlock(block));
+    block.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openBlock(block)}});
+    col.append(block);
    });
   });
   $('grid').append(col);
