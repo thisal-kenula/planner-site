@@ -54,6 +54,8 @@ h1{font-size:36px;letter-spacing:-1.6px;line-height:1.1;margin:0 0 4px}
  button,.block{-webkit-tap-highlight-color:transparent}
  .pointer-active button:focus,.pointer-active .block:focus{outline:none!important}
  button:focus-visible,.block:focus-visible{outline:2px solid #52677d;outline-offset:2px}
+ .block:focus,.block:focus-visible{outline:none!important;box-shadow:none!important}
+ .keyboard-navigation .block:focus-visible{outline:2px solid #52677d!important;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -125,8 +127,8 @@ function paint(n,topic){const p=palette[topics.indexOf(topic.toLowerCase())%pale
 const today=new Date();
 let week=monday((entries.find(e=>e.date>=key(today))||entries[entries.length-1]||{day:today}).day);
 function hours(minutes){return Number((minutes/60).toFixed(2))+' h'}
-let detailOpener=null;
-function openBlock(block){
+let detailOpener=null,detailKeyboard=false;
+function openBlock(block,keyboard=false){
  if(!window.matchMedia('(max-width: 760px)').matches)return;
  const dialog=$('block-detail'),content=$('detail-content');
  content.replaceChildren();
@@ -136,11 +138,20 @@ function openBlock(block){
   if(copy.classList.contains('topic'))copy.id='detail-title';
   content.append(copy);
  });
- detailOpener=block;
+ detailOpener=block;detailKeyboard=keyboard;
  dialog.showModal();
 }
 $('detail-close').onclick=()=>$('block-detail').close();
-$('block-detail').addEventListener('close',()=>{if(detailOpener&&detailOpener.isConnected)detailOpener.focus();detailOpener=null});
+$('block-detail').addEventListener('close',()=>{
+ const opener=detailOpener,keyboard=detailKeyboard;
+ detailOpener=null;detailKeyboard=false;
+ if(!opener||!opener.isConnected)return;
+ if(keyboard){document.documentElement.classList.add('keyboard-navigation');opener.focus({preventScroll:true})}
+ else{
+  if(document.activeElement===opener)opener.blur();
+  requestAnimationFrame(()=>{if(document.activeElement===opener)opener.blur()});
+ }
+});
 $('block-detail').addEventListener('click',event=>{
  if(event.target!==$('block-detail'))return;
  const r=event.target.getBoundingClientRect();
@@ -179,8 +190,8 @@ function render(){
     block.style.top=((e.start-START)/SPAN*100)+'%';block.style.height='calc('+((e.end-e.start)/SPAN*100)+'% - 2px)';
     block.style.left='calc('+lane*100/ends.length+'% + 3px)';block.style.width='calc('+100/ends.length+'% - 6px)';
     block.append(node('div','block-time',time(e.start)+' – '+time(e.end)),node('div','topic',e.topic),node('div','venue',e.venue));
-    block.addEventListener('click',()=>openBlock(block));
-    block.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openBlock(block)}});
+    block.addEventListener('click',event=>openBlock(block,event.detail===0));
+    block.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openBlock(block,true)}});
     col.append(block);
    });
   });
@@ -203,13 +214,21 @@ $('notice').textContent=bad.length?'Skipped invalid or out-of-range lines '+bad.
 function info(open){$('popup').hidden=!open;$('info').setAttribute('aria-expanded',String(open))}
 $('info').onclick=()=>info($('popup').hidden);
 document.addEventListener('click',e=>{if(!e.target.closest('.info-wrap'))info(false)});
-document.addEventListener('keydown',e=>{if(e.key==='Escape'){info(false);$('info').focus()}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('block-detail').open&&!$('popup').hidden){info(false);$('info').focus()}});
 $('prev').onclick=()=>{week=add(week,-7);render()};
 $('next').onclick=()=>{week=add(week,7);render()};
 $('current').onclick=()=>{week=monday(new Date());render()};
 window.addEventListener('resize',fit);window.addEventListener('load',fit);
-document.addEventListener('pointerdown',()=>document.documentElement.classList.add('pointer-active'),true);
-document.addEventListener('keydown',()=>document.documentElement.classList.remove('pointer-active'),true);
+function pointerFocus(){
+ document.documentElement.classList.add('pointer-active');
+ document.documentElement.classList.remove('keyboard-navigation');
+}
+document.addEventListener('pointerdown',pointerFocus,true);
+document.addEventListener('touchstart',pointerFocus,{capture:true,passive:true});
+document.addEventListener('keydown',event=>{
+ document.documentElement.classList.remove('pointer-active');
+ if(event.key==='Tab'||event.key==='Enter'||event.key===' ')document.documentElement.classList.add('keyboard-navigation');
+},true);
 render();
 </script>
 </body>
