@@ -51,6 +51,9 @@ h1{font-size:36px;letter-spacing:-1.6px;line-height:1.1;margin:0 0 4px}
  .detail-dialog .topic{font-size:21px;margin:6px 0;font-weight:750}
  .detail-dialog .venue{font-size:16px}
  .detail-close{position:absolute;top:8px;right:8px;border:0;border-radius:50%;background:transparent;color:inherit;font-size:22px;line-height:1;width:30px;height:30px}
+ button,.block{-webkit-tap-highlight-color:transparent}
+ .pointer-active button:focus,.pointer-active .block:focus{outline:none!important}
+ button:focus-visible,.block:focus-visible{outline:2px solid #52677d;outline-offset:2px}
 </style>
 </head>
 <body>
@@ -205,6 +208,8 @@ $('prev').onclick=()=>{week=add(week,-7);render()};
 $('next').onclick=()=>{week=add(week,7);render()};
 $('current').onclick=()=>{week=monday(new Date());render()};
 window.addEventListener('resize',fit);window.addEventListener('load',fit);
+document.addEventListener('pointerdown',()=>document.documentElement.classList.add('pointer-active'),true);
+document.addEventListener('keydown',()=>document.documentElement.classList.remove('pointer-active'),true);
 render();
 </script>
 </body>
