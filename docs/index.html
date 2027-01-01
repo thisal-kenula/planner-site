@@ -38,6 +38,13 @@ h1{font-size:36px;letter-spacing:-1.6px;line-height:1.1;margin:0 0 4px}
 .total-label{font-size:10px;color:var(--muted);font-weight:650}.hours-badge{font-size:12px;font-weight:700;color:#22633d;font-variant-numeric:tabular-nums}
 @media(max-width:600px){header{padding:10px;flex-wrap:wrap}h1{font-size:28px}.notice{padding-left:10px}}
  .hours-badge{background:#e6f5eb;color:#22633d}
+/* Comfortable day widths on phones, with horizontal scrolling. */
+@media(max-width:760px){
+ .calendar{min-width:max(var(--calendar-min,800px),calc(60px + var(--days,7) * 160px))}
+ .scroll{overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+}
+/* Keep the guide within the visible display. */
+.popup{position:fixed;top:50%;left:50%;right:auto;transform:translate(-50%,-50%);width:min(380px,calc(100vw - 32px));max-height:calc(100vh - 32px);max-height:calc(100dvh - 32px);overflow:auto;z-index:30}
 </style>
 </head>
 <body>
