@@ -45,7 +45,7 @@ h1{font-size:36px;letter-spacing:-1.6px;line-height:1.1;margin:0 0 4px}
  <div><h1>Planner</h1><div class="meta" id="range"></div></div>
  <div class="actions">
   <div class="info-wrap"><button class="info" id="info" aria-expanded="false" aria-controls="popup">Info</button>
-   <div class="popup" id="popup" hidden><strong>Planner guide</strong><p>Blocks show the scheduled time, topic, and venue. The totals show planned hours for each day and the whole week. Overlapping sessions are counted separately.</p><p>Run in Terminal</p><code id="command"></code><p><button id="copy">Copy command</button> <span id="copied" role="status"></span></p><small>Created by Thisal Kenula on 2027.01.01</small></div>
+   <div class="popup" id="popup" hidden><strong>Planner guide</strong><p>Blocks show the scheduled time, topic, and venue. The totals show planned hours for each day and the whole week. Overlapping sessions are counted separately.</p><small>Created by Thisal Kenula on 2027.01.01</small></div>
   </div>
   <button id="prev" aria-label="Previous week">‹</button><button id="current">This week</button><button id="next" aria-label="Next week">›</button>
  </div>
@@ -59,7 +59,6 @@ h1{font-size:36px;letter-spacing:-1.6px;line-height:1.1;margin:0 0 4px}
 <script>
 const rawLog = "Date, Time, Topic, Venue\n2027-01-04, 09:30 - 11:30, Database Systems, NCC\n2027-01-04, 14:30 - 16:30, Probability \u0026 Statistics, AUD\n\n\n2027-01-05, 13:30 - 14:30, Computer Architecture, LT1\n2027-01-05, 14:30 - 16:30, Finance Management, SR\n2027-01-05, 15:30 - 16:30, Sociology, LR2\n2027-01-05, 16:30 - 18:30, DSA, NCC\n\n2027-01-06, 08:30 - 10:30, Web App Development, NCC\n2027-01-06, 10:30 - 11:30, Software Engineering Principles, CC\n2027-01-06, 12:30 - 13:30, Software Engineering Principles, CC\n2027-01-06, 13:30 - 14:30, Software Testing \u0026 Quality Assurance, CC\n2027-01-06, 12:30 - 14:30, Innovation Management, LT1\n\n2027-01-07, 08:30 - 10:30, Digital Logic Design, LT1\n2027-01-07, 12:30 - 13:30, Computer Architecture, LT1\n\n2027-01-08, 08:30 - 09:30, Digital Logic Design, LT1\n2027-01-08, 09:30 - 10:30, Web App Development, NCC\n2027-01-08, 14:30 - 17:30, Basic Economics, AUD";
 const $=id=>document.getElementById(id);
-const command='python3 "/path/to/open_planner.py" --log "/path/to/plan-log.txt"';
 const palette=[
  ['#dceaff','#214b91','#6296e5','#bdd4f7'],['#d9f1f3','#1b5d65','#55aab4','#b1dce1'],
  ['#dcf3e8','#226548','#53ad82','#b5dfcb'],['#ffead7','#884914','#e5a15c','#f1d1b2'],
@@ -157,16 +156,10 @@ function fit(){
  document.documentElement.style.setProperty('--hour',h+'px');
 }
 $('notice').textContent=bad.length?'Skipped invalid or out-of-range lines '+bad.join(', ')+'. Use date, 08:30–21:30 time range, topic, venue.':entries.length?'':'No planned sessions yet.';
-$('command').textContent=command;
 function info(open){$('popup').hidden=!open;$('info').setAttribute('aria-expanded',String(open))}
 $('info').onclick=()=>info($('popup').hidden);
 document.addEventListener('click',e=>{if(!e.target.closest('.info-wrap'))info(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'){info(false);$('info').focus()}});
-$('copy').onclick=async()=>{
- let ok=false;try{await navigator.clipboard.writeText(command);ok=true}catch{}
- if(!ok){const t=document.createElement('textarea');t.value=command;document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()}
- $('copied').textContent=ok?'Terminal command copied':'Could not copy command';
-};
 $('prev').onclick=()=>{week=add(week,-7);render()};
 $('next').onclick=()=>{week=add(week,7);render()};
 $('current').onclick=()=>{week=monday(new Date());render()};
