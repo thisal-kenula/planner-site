@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Planner</title>
+<style>
+*{box-sizing:border-box}
+:root{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#243044;background:#fff;--line:#dfe6ef;--muted:#68758a;--blue:#25814d}
+body{margin:0}button{font:inherit;cursor:pointer}button:focus-visible,.block:focus-visible{outline:3px solid #80c99c;outline-offset:2px}
+header{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:12px 20px}
+h1{font-size:36px;letter-spacing:-1.6px;line-height:1.1;margin:0 0 4px}
+.meta{font-size:13px;color:var(--muted)}.actions{display:flex;align-items:center;gap:6px}
+.actions button,.popup button{border:1px solid var(--line);background:#fff;color:#37465c;border-radius:8px;padding:7px 11px;font-size:13px;font-weight:600}
+.actions button:hover,.popup button:hover{background:#eaf7ee}.actions .info{border:0;color:var(--blue)}
+.info-wrap{position:relative}.popup{position:absolute;right:0;top:calc(100% + 8px);width:min(360px,85vw);z-index:8;background:#fff;border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 30px #254c3326;padding:16px;font-size:13px;line-height:1.5}
+.popup[hidden]{display:none}.popup code{display:block;overflow-wrap:anywhere;background:#eaf7ee;padding:9px;border-radius:7px;font-size:11px}.popup p{margin:10px 0}.popup small{color:var(--muted)}
+.notice{padding:0 20px 7px;font-size:12px;color:#a33c33}.notice:empty{display:none}
+.scroll{overflow-x:auto;border-top:1px solid var(--line)}.calendar{min-width:var(--calendar-min,800px)}
+.days,.grid,.totals{display:grid;grid-template-columns:60px repeat(var(--days,7),minmax(0,1fr))}
+.days{height:55px;background:#f5faf6;border-bottom:1px solid var(--line)}
+.days>div,.totals>div{display:flex;flex-direction:column;align-items:center;justify-content:center;border-right:1px solid var(--line)}
+.dow{font-size:10px;letter-spacing:.8px;text-transform:uppercase;color:var(--muted);font-weight:650}.date{font-size:18px;font-weight:700}
+.today{background:#e6f5eb;color:var(--blue)}.zone{font-size:10px;color:var(--muted)}
+.grid{height:calc(var(--hour) * 13);position:relative}
+.times,.column{position:relative;border-right:1px solid var(--line)}
+.times{background:#f5faf6}.tick{height:var(--hour);text-align:right;padding:3px 6px 0 0;color:var(--muted);font-size:10px;font-variant-numeric:tabular-nums;border-bottom:1px solid var(--line)}
+.column{background:repeating-linear-gradient(to bottom,transparent 0,transparent calc(var(--hour) / 2 - 1px),#edf3ee calc(var(--hour) / 2 - 1px),#edf3ee calc(var(--hour) / 2),transparent calc(var(--hour) / 2),transparent calc(var(--hour) - 1px),var(--line) calc(var(--hour) - 1px),var(--line) var(--hour))}
+.column.weekend{background-color:#f8fbf8}
+.block{position:absolute;overflow:hidden;border:1px solid var(--edge);border-left:3px solid var(--accent);background:var(--bg);color:var(--fg);border-radius:6px;padding:4px 5px;line-height:1.15;z-index:1}
+.block:focus-visible,.block:hover{z-index:3}.block-time{font-size:9px;font-weight:650;white-space:nowrap;font-variant-numeric:tabular-nums}.topic{font-size:11px;font-weight:750;overflow-wrap:anywhere;margin:2px 0}.venue{font-size:10px;opacity:.9;overflow-wrap:anywhere}
+.totals{min-height:44px;border-top:1px solid var(--line);background:#f5faf6}
+.pace-dot{display:inline-block;width:15px;height:15px;border:1px solid;border-radius:50%;color-scheme:only light;forced-color-adjust:none;box-shadow:inset 0 1px 2px #ffffff80,0 1px 2px #18223a26}
+.pace-dot.good{background:linear-gradient(#85e58b,#36bd51 52%,#28a745);border-color:#26983d}
+.pace-dot.low{background:linear-gradient(#ffe78b,#f8c744 52%,#e8ac24);border-color:#d99b1d}
+.hours-badge.good{background:#d9f3e2;color:#21633b}.hours-badge.low{background:#fff0bb;color:#78520c}
+.hours-badge{border-radius:12px;padding:4px 8px}
+.total-label{font-size:10px;color:var(--muted);font-weight:650}.hours-badge{font-size:12px;font-weight:700;color:#22633d;font-variant-numeric:tabular-nums}
+@media(max-width:600px){header{padding:10px;flex-wrap:wrap}h1{font-size:28px}.notice{padding-left:10px}}
+ .hours-badge{background:#e6f5eb;color:#22633d}
+</style>
+</head>
+<body>
+<header>
+ <div><h1>Planner</h1><div class="meta" id="range"></div></div>
+ <div class="actions">
+  <div class="info-wrap"><button class="info" id="info" aria-expanded="false" aria-controls="popup">Info</button>
+   <div class="popup" id="popup" hidden><strong>Planner guide</strong><p>Blocks show the scheduled time, topic, and venue. The totals show planned hours for each day and the whole week. Overlapping sessions are counted separately.</p><p>Run in Terminal</p><code id="command"></code><p><button id="copy">Copy command</button> <span id="copied" role="status"></span></p><small>Created by Thisal Kenula on 2027.01.01</small></div>
+  </div>
+  <button id="prev" aria-label="Previous week">‹</button><button id="current">This week</button><button id="next" aria-label="Next week">›</button>
+ </div>
+</header>
+<div class="notice" id="notice" role="status"></div>
+<div class="scroll" id="scroll"><div class="calendar">
+ <div class="days" id="days"></div>
+ <div class="grid" id="grid"></div>
+ <div class="totals" id="totals" aria-label="Planned hours by day"></div>
+</div></div>
+<script>
+const rawLog = "Date, Time, Topic, Venue\n2027-01-04, 09:30 - 11:30, Database Systems, NCC\n2027-01-04, 14:30 - 16:30, Probability \u0026 Statistics, AUD\n\n\n2027-01-05, 13:30 - 14:30, Computer Architecture, LT1\n2027-01-05, 14:30 - 16:30, Finance Management, SR\n2027-01-05, 15:30 - 16:30, Sociology, LR2\n2027-01-05, 16:30 - 18:30, DSA, NCC\n\n2027-01-06, 08:30 - 10:30, Web App Development, NCC\n2027-01-06, 10:30 - 11:30, Software Engineering Principles, CC\n2027-01-06, 12:30 - 13:30, Software Engineering Principles, CC\n2027-01-06, 13:30 - 14:30, Software Testing \u0026 Quality Assurance, CC\n2027-01-06, 12:30 - 14:30, Innovation Management, LT1\n\n2027-01-07, 08:30 - 10:30, Digital Logic Design, LT1\n2027-01-07, 12:30 - 13:30, Computer Architecture, LT1\n\n2027-01-08, 08:30 - 09:30, Digital Logic Design, LT1\n2027-01-08, 09:30 - 10:30, Web App Development, NCC\n2027-01-08, 14:30 - 17:30, Basic Economics, AUD";
+const $=id=>document.getElementById(id);
+const command='python3 "/path/to/open_planner.py" --log "/path/to/plan-log.txt"';
+const palette=[
+ ['#dceaff','#214b91','#6296e5','#bdd4f7'],['#d9f1f3','#1b5d65','#55aab4','#b1dce1'],
+ ['#dcf3e8','#226548','#53ad82','#b5dfcb'],['#ffead7','#884914','#e5a15c','#f1d1b2'],
+ ['#fce1ee','#91335d','#df7aa7','#efc2d7'],['#e4e9ff','#394e9c','#8193e4','#c7d0f5'],
+ ['#e7f0d5','#48632a','#90ae5c','#cdddaf'],['#f9e4dc','#864329','#d98c70','#ebc8ba']
+];
+const START=8*60+30,END=21*60+30,SPAN=END-START;
+const key=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const add=(d,n)=>new Date(d.getFullYear(),d.getMonth(),d.getDate()+n,12);
+const monday=d=>add(d,-((d.getDay()+6)%7));
+const fmt=(d,o)=>d.toLocaleDateString('en-US',o);
+const time=m=>String(Math.floor(m/60)).padStart(2,'0')+':'+String(m%60).padStart(2,'0');
+function node(tag,cls,text){const n=document.createElement(tag);n.className=cls;if(text!==undefined)n.textContent=text;return n}
+function csv(line){
+ const fields=[];let field='',quoted=false;
+ for(let i=0;i<line.length;i++){
+  const c=line[i];
+  if(c==='"'){if(quoted&&line[i+1]==='"'){field+='"';i++}else quoted=!quoted}
+  else if(c===','&&!quoted){fields.push(field.trim());field=''}else field+=c;
+ }
+ if(quoted)return null;
+ fields.push(field.trim());return fields;
+}
+function parse(text){
+ const entries=[],bad=[];
+ (text||'').replace(/^\uFEFF/,'').split(/\r?\n/).forEach((line,i)=>{
+  if(!line.trim()||/^Date\s*,\s*Time\s*,\s*Topic\s*,\s*Venue\s*$/i.test(line.trim()))return;
+  const fields=csv(line);
+  if(!fields||fields.length!==4){bad.push(i+1);return}
+  const [date,range,topic,venue]=fields;
+  const dm=date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const tm=range.match(/^(\d{2}):(\d{2})\s*[-–—]\s*(\d{2}):(\d{2})$/);
+  if(!dm||!tm||!topic||!venue){bad.push(i+1);return}
+  const [y,m,d]=dm.slice(1).map(Number),day=new Date(y,m-1,d,12);
+  const [h1,n1,h2,n2]=tm.slice(1).map(Number),start=h1*60+n1,end=h2*60+n2;
+  if(key(day)!==date||h1>23||h2>23||n1>59||n2>59||start<START||end>END||end<=start){bad.push(i+1);return}
+  entries.push({date,day,start,end,topic,venue});
+ });
+ return {entries:entries.sort((a,b)=>a.date.localeCompare(b.date)||a.start-b.start||a.end-b.end),bad};
+}
+const {entries,bad}=parse(rawLog);
+const topics=[...new Set(entries.map(e=>e.topic.toLowerCase()))];
+function paint(n,topic){const p=palette[topics.indexOf(topic.toLowerCase())%palette.length];['--bg','--fg','--accent','--edge'].forEach((k,i)=>n.style.setProperty(k,p[i]))}
+const today=new Date();
+let week=monday((entries.find(e=>e.date>=key(today))||entries[entries.length-1]||{day:today}).day);
+function hours(minutes){return Number((minutes/60).toFixed(2))+' h'}
+function render(){
+ const last=add(week,6);
+ const hasWeekend=entries.some(e=>e.date>=key(add(week,5))&&e.date<=key(last));
+ const dayCount=hasWeekend?7:5;
+ document.documentElement.style.setProperty('--days',String(dayCount));
+ document.documentElement.style.setProperty('--calendar-min',hasWeekend?'800px':'600px');
+ const dates=Array.from({length:dayCount},(_,i)=>add(week,i));
+ const weekEntries=entries.filter(e=>e.date>=key(week)&&e.date<=key(last));
+ $('range').textContent='Total this week · '+hours(weekEntries.reduce((a,e)=>a+e.end-e.start,0));
+ $('range').title=fmt(week,{month:'short',day:'numeric',year:'numeric'})+' – '+fmt(last,{month:'short',day:'numeric',year:'numeric'});
+ $('days').replaceChildren(node('div','zone','Time'));
+ $('grid').replaceChildren();$('totals').replaceChildren(node('div','total-label','Hours'));
+ const clock=node('div','times');
+ for(let i=0;i<13;i++)clock.append(node('div','tick',time(START+i*60)));
+ $('grid').append(clock);
+ dates.forEach((d,i)=>{
+  const head=node('div',key(d)===key(today)?'today':'');
+  head.append(node('span','dow',fmt(d,{weekday:'short'})),node('span','date',String(d.getDate())));$('days').append(head);
+  const col=node('div','column'+(i>=5?' weekend':''));
+  const items=entries.filter(e=>e.date===key(d));
+  let groups=[],group=[],until=-1;
+  items.forEach(e=>{if(e.start>=until&&group.length){groups.push(group);group=[]}group.push(e);until=Math.max(e.end,group.length===1?-1:until)});
+  if(group.length)groups.push(group);
+  groups.forEach(g=>{
+   const ends=[];
+   const placed=g.map(e=>{let lane=ends.findIndex(t=>t<=e.start);if(lane<0)lane=ends.length;ends[lane]=e.end;return {e,lane}});
+   placed.forEach(({e,lane})=>{
+    const block=node('div','block');paint(block,e.topic);block.tabIndex=0;
+    const description=time(e.start)+' – '+time(e.end)+' · '+e.topic+' · '+e.venue;
+    block.title=description;block.setAttribute('aria-label',description);
+    block.style.top=((e.start-START)/SPAN*100)+'%';block.style.height='calc('+((e.end-e.start)/SPAN*100)+'% - 2px)';
+    block.style.left='calc('+lane*100/ends.length+'% + 3px)';block.style.width='calc('+100/ends.length+'% - 6px)';
+    block.append(node('div','block-time',time(e.start)+' – '+time(e.end)),node('div','topic',e.topic),node('div','venue',e.venue));col.append(block);
+   });
+  });
+  $('grid').append(col);
+  const total=node('div',''),minutes=items.reduce((a,e)=>a+e.end-e.start,0);
+  const badge=node('span','hours-badge',hours(minutes));
+  badge.title=hours(minutes)+' planned';
+  total.append(badge);$('totals').append(total);
+ });
+ fit();
+}
+function fit(){
+ const top=$('scroll').getBoundingClientRect().top;
+ const header=$('days').getBoundingClientRect().height,footer=$('totals').getBoundingClientRect().height;
+ const scrollbar=$('scroll').offsetHeight-$('scroll').clientHeight;
+ const h=Math.max(32,(window.innerHeight-top-header-footer-scrollbar-2)/13);
+ document.documentElement.style.setProperty('--hour',h+'px');
+}
+$('notice').textContent=bad.length?'Skipped invalid or out-of-range lines '+bad.join(', ')+'. Use date, 08:30–21:30 time range, topic, venue.':entries.length?'':'No planned sessions yet.';
+$('command').textContent=command;
+function info(open){$('popup').hidden=!open;$('info').setAttribute('aria-expanded',String(open))}
+$('info').onclick=()=>info($('popup').hidden);
+document.addEventListener('click',e=>{if(!e.target.closest('.info-wrap'))info(false)});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){info(false);$('info').focus()}});
+$('copy').onclick=async()=>{
+ let ok=false;try{await navigator.clipboard.writeText(command);ok=true}catch{}
+ if(!ok){const t=document.createElement('textarea');t.value=command;document.body.append(t);t.select();try{ok=document.execCommand('copy')}catch{}t.remove()}
+ $('copied').textContent=ok?'Terminal command copied':'Could not copy command';
+};
+$('prev').onclick=()=>{week=add(week,-7);render()};
+$('next').onclick=()=>{week=add(week,7);render()};
+$('current').onclick=()=>{week=monday(new Date());render()};
+window.addEventListener('resize',fit);window.addEventListener('load',fit);
+render();
+</script>
+</body>
+</html>
