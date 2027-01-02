@@ -83,6 +83,12 @@ h1{font-size:36px;letter-spacing:-1.6px;line-height:1.1;margin:0 0 4px}
  .actions button{transition:transform 120ms ease,background-color 120ms ease}
  .actions button:active{transform:scale(.95)}
  }
+ @media(prefers-reduced-motion:no-preference){
+ .info-open .info-wrap::before{animation:info-shade-in 170ms ease-out both}
+ .info-open.info-closing .info-wrap::before{animation:info-shade-out 140ms ease-in both}
+ @keyframes info-shade-in{from{opacity:0}to{opacity:1}}
+ @keyframes info-shade-out{from{opacity:1}to{opacity:0}}
+ }
 </style>
 </head>
 <body>
@@ -249,8 +255,33 @@ function fit(){
  document.documentElement.style.setProperty('--hour',h+'px');
 }
 $('notice').textContent=bad.length?'Skipped invalid or out-of-range lines '+bad.join(', ')+'. Use date, 08:30–21:30 time range, topic, venue.':entries.length?'':'No planned sessions yet.';
-function info(open){$('popup').hidden=!open;$('info').setAttribute('aria-expanded',String(open));document.body.classList.toggle('info-open',open)}
-$('info').onclick=()=>info($('popup').hidden);
+let infoAnimation=null;
+function info(open){
+ const popup=$('popup'),button=$('info'),body=document.body;
+ if(button.getAttribute('aria-expanded')===String(open))return;
+ button.setAttribute('aria-expanded',String(open));
+ if(infoAnimation){infoAnimation.cancel();infoAnimation=null}
+ const reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+ if(open){
+  popup.hidden=false;body.classList.remove('info-closing');body.classList.add('info-open');
+  if(!reduced&&popup.animate){
+   infoAnimation=popup.animate([
+    {opacity:0,transform:'translate(-50%,-50%) scale(.97)'},
+    {opacity:1,transform:'translate(-50%,-50%) scale(1)'}
+   ],{duration:170,easing:'ease-out'});
+  }
+ }else{
+  const finish=()=>{popup.hidden=true;body.classList.remove('info-open','info-closing');infoAnimation=null};
+  if(reduced||!popup.animate){finish();return}
+  body.classList.add('info-closing');
+  infoAnimation=popup.animate([
+   {opacity:1,transform:'translate(-50%,-50%) scale(1)'},
+   {opacity:0,transform:'translate(-50%,-50%) scale(.98)'}
+  ],{duration:140,easing:'ease-in'});
+  infoAnimation.onfinish=finish;
+ }
+}
+$('info').onclick=()=>info($('info').getAttribute('aria-expanded')!=='true');
 $('info-close').onclick=()=>{info(false);$('info').focus()};
 document.addEventListener('click',e=>{if(!e.target.closest('.info-wrap'))info(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('block-detail').open&&!$('popup').hidden){info(false);$('info').focus()}});
