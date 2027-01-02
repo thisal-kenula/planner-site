@@ -146,9 +146,9 @@ h1{font-size:36px;letter-spacing:-1.6px;line-height:1.1;margin:0 0 4px}
  <div id="detail-content"></div>
 </dialog>
 <dialog id="egg" class="egg" aria-label="Planner logo">
- <button id="egg-close" class="egg-logo" type="button" aria-label="Close logo">
+ <button id="egg-spin" class="egg-logo" type="button" aria-label="Spin diamond logo">
   <svg viewBox="0 0 200 200" role="img" aria-label="Diamond ring logo">
-   <path d="M100 2 L198 100 L100 198 L2 100 Z M100 44 L156 100 L100 156 L44 100 Z" fill="currentColor" fill-rule="evenodd"/>
+   <path d="M100 2 L198 100 L100 198 L2 100 Z M100 52 L148 100 L100 148 L52 100 Z" fill="currentColor" fill-rule="evenodd"/>
   </svg>
  </button>
 </dialog>
@@ -215,7 +215,15 @@ function closeEgg(){
  const animation=egg.querySelector('.egg-logo').animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.96)'}],{duration:180,easing:'ease-in'});
  animation.onfinish=finish;animation.oncancel=finish;
 }
-$('egg-close').onclick=closeEgg;
+let logoSpin=null;
+$('egg-spin').onclick=()=>{
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ if(logoSpin&&logoSpin.playState==='running')return;
+ const svg=$('egg-spin').querySelector('svg');
+ if(!svg.animate)return;
+ logoSpin=svg.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:600,easing:'cubic-bezier(.45,0,.2,1)'});
+};
+
 $('egg').addEventListener('cancel',event=>{event.preventDefault();closeEgg()});
 $('egg').addEventListener('click',event=>{if(event.target===$('egg'))closeEgg()});
 let detailOpener=null,detailKeyboard=false;
