@@ -221,7 +221,7 @@ $('egg-spin').onclick=()=>{
  if(logoSpin&&logoSpin.playState==='running')return;
  const svg=$('egg-spin').querySelector('svg');
  if(!svg.animate)return;
- logoSpin=svg.animate([{transform:'rotate(0deg)'},{transform:'rotate(360deg)'}],{duration:600,easing:'cubic-bezier(.45,0,.2,1)'});
+ logoSpin=svg.animate([{transform:'perspective(1000px) rotateY(0deg)'},{transform:'perspective(1000px) rotateY(360deg)'}],{duration:600,easing:'cubic-bezier(.45,0,.2,1)'});
 };
 
 $('egg').addEventListener('cancel',event=>{event.preventDefault();closeEgg()});
