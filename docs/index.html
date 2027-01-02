@@ -79,6 +79,10 @@ h1{font-size:36px;letter-spacing:-1.6px;line-height:1.1;margin:0 0 4px}
  .detail-dialog.important{background:color-mix(in srgb,var(--accent) 20%,#101721);color:color-mix(in srgb,var(--bg) 85%,white);border-left-color:var(--accent)}
 }
  .info-open .info-wrap::before{content:"";position:fixed;inset:0;z-index:20;pointer-events:none;background:#1825360a;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+ @media(prefers-reduced-motion:no-preference){
+ .actions button{transition:transform 120ms ease,background-color 120ms ease}
+ .actions button:active{transform:scale(.95)}
+ }
 </style>
 </head>
 <body>
@@ -250,9 +254,27 @@ $('info').onclick=()=>info($('popup').hidden);
 $('info-close').onclick=()=>{info(false);$('info').focus()};
 document.addEventListener('click',e=>{if(!e.target.closest('.info-wrap'))info(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('block-detail').open&&!$('popup').hidden){info(false);$('info').focus()}});
-$('prev').onclick=()=>{week=add(week,-7);render()};
-$('next').onclick=()=>{week=add(week,7);render()};
-$('current').onclick=()=>{week=monday(new Date());render()};
+let weekAnimations=[];
+function goToWeek(target){
+ const direction=Math.sign(target.getTime()-week.getTime());
+ if(!direction)return;
+ week=target;
+ render();
+ weekAnimations.forEach(animation=>animation.cancel());
+ weekAnimations=[];
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+ ['days','grid','totals'].forEach(id=>{
+  const element=$(id);
+  if(!element.animate)return;
+  weekAnimations.push(element.animate([
+   {opacity:.55,transform:'translateX('+(direction*12)+'px)'},
+   {opacity:1,transform:'translateX(0)'}
+  ],{duration:190,easing:'cubic-bezier(.2,.7,.2,1)'}));
+ });
+}
+$('prev').onclick=()=>goToWeek(add(week,-7));
+$('next').onclick=()=>goToWeek(add(week,7));
+$('current').onclick=()=>goToWeek(monday(new Date()));
 window.addEventListener('resize',fit);window.addEventListener('load',fit);
 function pointerFocus(){
  document.documentElement.classList.add('pointer-active');
