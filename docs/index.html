@@ -89,6 +89,16 @@ h1{font-size:36px;letter-spacing:-1.6px;line-height:1.1;margin:0 0 4px}
  @keyframes info-shade-in{from{opacity:0}to{opacity:1}}
  @keyframes info-shade-out{from{opacity:1}to{opacity:0}}
  }
+ @media(prefers-reduced-motion:no-preference){
+ .detail-dialog[open]::backdrop{animation:detail-shade-in 170ms ease-out both}
+ .detail-dialog.detail-closing::backdrop{animation:detail-shade-out 140ms ease-in both}
+ @keyframes detail-shade-in{from{opacity:0}to{opacity:1}}
+ @keyframes detail-shade-out{from{opacity:1}to{opacity:0}}
+ }
+ @media(hover:hover) and (pointer:fine) and (prefers-reduced-motion:no-preference){
+ .block{transition:box-shadow 150ms ease,filter 150ms ease}
+ .block:hover{box-shadow:0 3px 10px #17253624;filter:brightness(1.035)}
+ }
 </style>
 </head>
 <body>
@@ -184,8 +194,24 @@ function openBlock(block,keyboard=false){
  });
  detailOpener=block;detailKeyboard=keyboard;
  dialog.showModal();
+ if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches&&dialog.animate){
+  dialog.animate([{opacity:0,transform:'scale(.97)'},{opacity:1,transform:'scale(1)'}],{duration:170,easing:'ease-out'});
+ }
 }
-$('detail-close').onclick=()=>$('block-detail').close();
+let detailClosing=false;
+function closeDetail(){
+ const dialog=$('block-detail');
+ if(detailClosing||!dialog.open)return;
+ detailClosing=true;
+ const finish=()=>{dialog.close();dialog.classList.remove('detail-closing');detailClosing=false};
+ if(window.matchMedia('(prefers-reduced-motion: reduce)').matches||!dialog.animate){finish();return}
+ dialog.classList.add('detail-closing');
+ const animation=dialog.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(.98)'}],{duration:140,easing:'ease-in'});
+ animation.onfinish=finish;
+ animation.oncancel=finish;
+}
+$('detail-close').onclick=closeDetail;
+$('block-detail').addEventListener('cancel',event=>{event.preventDefault();closeDetail()});
 $('block-detail').addEventListener('close',()=>{
  const opener=detailOpener,keyboard=detailKeyboard;
  detailOpener=null;detailKeyboard=false;
@@ -199,7 +225,7 @@ $('block-detail').addEventListener('close',()=>{
 $('block-detail').addEventListener('click',event=>{
  if(event.target!==$('block-detail'))return;
  const r=event.target.getBoundingClientRect();
- if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)event.target.close();
+ if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)closeDetail();
 });
 function render(){
  const last=add(week,6);
