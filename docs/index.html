@@ -78,6 +78,7 @@ h1{font-size:36px;letter-spacing:-1.6px;line-height:1.1;margin:0 0 4px}
  .detail-dialog{background:color-mix(in srgb,var(--bg) 16%,#101721);color:color-mix(in srgb,var(--bg) 80%,white)}
  .detail-dialog.important{background:color-mix(in srgb,var(--accent) 20%,#101721);color:color-mix(in srgb,var(--bg) 85%,white);border-left-color:var(--accent)}
 }
+ .info-open .info-wrap::before{content:"";position:fixed;inset:0;z-index:20;pointer-events:none;background:#1825360a;backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 </style>
 </head>
 <body>
@@ -244,7 +245,7 @@ function fit(){
  document.documentElement.style.setProperty('--hour',h+'px');
 }
 $('notice').textContent=bad.length?'Skipped invalid or out-of-range lines '+bad.join(', ')+'. Use date, 08:30–21:30 time range, topic, venue.':entries.length?'':'No planned sessions yet.';
-function info(open){$('popup').hidden=!open;$('info').setAttribute('aria-expanded',String(open))}
+function info(open){$('popup').hidden=!open;$('info').setAttribute('aria-expanded',String(open));document.body.classList.toggle('info-open',open)}
 $('info').onclick=()=>info($('popup').hidden);
 $('info-close').onclick=()=>{info(false);$('info').focus()};
 document.addEventListener('click',e=>{if(!e.target.closest('.info-wrap'))info(false)});
