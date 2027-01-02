@@ -60,6 +60,8 @@ h1{font-size:36px;letter-spacing:-1.6px;line-height:1.1;margin:0 0 4px}
  .popup .popup-close{position:absolute;top:8px;right:8px;width:28px;height:28px;padding:0;border:0;background:transparent;border-radius:50%;color:#52677d;font-size:20px;line-height:1}
  .popup>strong{padding-right:24px}
  .popup small a{color:var(--blue);text-decoration:underline;text-underline-offset:2px}
+ .cancelled .block-time,.cancelled .topic{text-decoration:line-through}
+ .cancelled .venue{font-weight:700}
 </style>
 </head>
 <body>
@@ -90,7 +92,7 @@ h1{font-size:36px;letter-spacing:-1.6px;line-height:1.1;margin:0 0 4px}
  <div id="detail-content"></div>
 </dialog>
 <script>
-const rawLog = "Date, Time, Topic, Venue\n2027-01-04, 09:30 - 11:30, Database Systems, NCC\n2027-01-04, 14:30 - 16:30, Probability \u0026 Statistics, AUD\n\n\n2027-01-05, 13:30 - 14:30, Computer Architecture, LT1\n2027-01-05, 14:30 - 16:30, Finance Management, SR\n2027-01-05, 15:30 - 16:30, Sociology, LR2\n2027-01-05, 16:30 - 18:30, DSA, NCC\n\n2027-01-06, 08:30 - 10:30, Web App Development, NCC\n2027-01-06, 10:30 - 11:30, Software Engineering Principles, CC\n2027-01-06, 12:30 - 13:30, Software Engineering Principles, CC\n2027-01-06, 13:30 - 14:30, Software Testing \u0026 Quality Assurance, CC\n2027-01-06, 12:30 - 14:30, Innovation Management, LT1\n\n2027-01-07, 08:30 - 10:30, Digital Logic Design, LT1\n2027-01-07, 12:30 - 13:30, Computer Architecture, LT1\n\n2027-01-08, 08:30 - 09:30, Digital Logic Design, LT1\n2027-01-08, 09:30 - 10:30, Web App Development, NCC\n2027-01-08, 14:30 - 17:30, Basic Economics, AUD";
+const rawLog = "Date, Time, Topic, Venue\n2027-01-04, 09:30 - 11:30, Database Systems, NCC\n2027-01-04, 14:30 - 16:30, Probability \u0026 Statistics, AUD\n\n\n2027-01-05, 13:30 - 14:30, Computer Architecture, LT1\n2027-01-05, 14:30 - 16:30, Finance Management, SR\n2027-01-05, 15:30 - 16:30, Sociology, LR2\n2027-01-05, 16:30 - 18:30, DSA, NCC\n\n2027-01-06, 08:30 - 10:30, Web App Development, NCC\n2027-01-06, 10:30 - 11:30, Software Engineering Principles, CC\n2027-01-06, 12:30 - 13:30, Software Engineering Principles, CC\n2027-01-06, 13:30 - 14:30, Software Testing \u0026 Quality Assurance, CC\n2027-01-06, 12:30 - 14:30, Innovation Management, LT1\n\n2027-01-07, 08:30 - 10:30, Digital Logic Design, LT1\n2027-01-07, 12:30 - 13:30, Computer Architecture, LT1\n\n2027-01-08, 08:30 - 09:30, Digital Logic Design, LT1\n2027-01-08, 09:30 - 10:30, Web App Development, NCC\n2027-01-08, 14:30 - 17:30, Basic Economics, AUD\n2027-01-08, 17:30 - 18:30, Basic Economics, AUD, Cancelled";
 const $=id=>document.getElementById(id);
 const palette=[
  ['#dceaff','#214b91','#6296e5','#bdd4f7'],['#d9f1f3','#1b5d65','#55aab4','#b1dce1'],
@@ -120,15 +122,17 @@ function parse(text){
  (text||'').replace(/^\uFEFF/,'').split(/\r?\n/).forEach((line,i)=>{
   if(!line.trim()||/^Date\s*,\s*Time\s*,\s*Topic\s*,\s*Venue\s*$/i.test(line.trim()))return;
   const fields=csv(line);
-  if(!fields||fields.length!==4){bad.push(i+1);return}
-  const [date,range,topic,venue]=fields;
+  if(!fields||(fields.length!==4&&fields.length!==5)){bad.push(i+1);return}
+  const [date,range,topic,venue,status='']=fields;
+  const cancelled=status.toLowerCase()==='cancelled';
+  if(status&&!cancelled){bad.push(i+1);return}
   const dm=date.match(/^(\d{4})-(\d{2})-(\d{2})$/);
   const tm=range.match(/^(\d{2}):(\d{2})\s*[-–—]\s*(\d{2}):(\d{2})$/);
   if(!dm||!tm||!topic||!venue){bad.push(i+1);return}
   const [y,m,d]=dm.slice(1).map(Number),day=new Date(y,m-1,d,12);
   const [h1,n1,h2,n2]=tm.slice(1).map(Number),start=h1*60+n1,end=h2*60+n2;
   if(key(day)!==date||h1>23||h2>23||n1>59||n2>59||start<START||end>END||end<=start){bad.push(i+1);return}
-  entries.push({date,day,start,end,topic,venue});
+  entries.push({date,day,start,end,topic,venue,cancelled});
  });
  return {entries:entries.sort((a,b)=>a.date.localeCompare(b.date)||a.start-b.start||a.end-b.end),bad};
 }
@@ -142,6 +146,7 @@ let detailOpener=null,detailKeyboard=false;
 function openBlock(block,keyboard=false){
  if(!window.matchMedia('(max-width: 760px)').matches)return;
  const dialog=$('block-detail'),content=$('detail-content');
+ dialog.classList.toggle('cancelled',block.classList.contains('cancelled'));
  content.replaceChildren();
  ['--bg','--fg','--accent','--edge'].forEach(k=>dialog.style.setProperty(k,block.style.getPropertyValue(k)));
  [...block.children].forEach(child=>{
@@ -176,7 +181,7 @@ function render(){
  document.documentElement.style.setProperty('--calendar-min',hasWeekend?'800px':'600px');
  const dates=Array.from({length:dayCount},(_,i)=>add(week,i));
  const weekEntries=entries.filter(e=>e.date>=key(week)&&e.date<=key(last));
- $('range').textContent='Total this week · '+hours(weekEntries.reduce((a,e)=>a+e.end-e.start,0));
+ $('range').textContent='Total this week · '+hours(weekEntries.filter(e=>!e.cancelled).reduce((a,e)=>a+e.end-e.start,0));
  $('range').title=fmt(week,{month:'short',day:'numeric',year:'numeric'})+' – '+fmt(last,{month:'short',day:'numeric',year:'numeric'});
  $('days').replaceChildren(node('div','zone','Time'));
  $('grid').replaceChildren();$('totals').replaceChildren(node('div','total-label','Hours'));
@@ -195,19 +200,19 @@ function render(){
    const ends=[];
    const placed=g.map(e=>{let lane=ends.findIndex(t=>t<=e.start);if(lane<0)lane=ends.length;ends[lane]=e.end;return {e,lane}});
    placed.forEach(({e,lane})=>{
-    const block=node('div','block');paint(block,e.topic);block.tabIndex=0;
-    const description=time(e.start)+' – '+time(e.end)+' · '+e.topic+' · '+e.venue;
+    const block=node('div','block'+(e.cancelled?' cancelled':''));paint(block,e.topic);block.tabIndex=0;
+    const description=time(e.start)+' – '+time(e.end)+' · '+e.topic+' · '+(e.cancelled?'Cancelled':e.venue);
     block.title=description;block.setAttribute('aria-label',description);
     block.style.top=((e.start-START)/SPAN*100)+'%';block.style.height='calc('+((e.end-e.start)/SPAN*100)+'% - 2px)';
     block.style.left='calc('+lane*100/ends.length+'% + 3px)';block.style.width='calc('+100/ends.length+'% - 6px)';
-    block.append(node('div','block-time',time(e.start)+' – '+time(e.end)),node('div','topic',e.topic),node('div','venue',e.venue));
+    block.append(node('div','block-time',time(e.start)+' – '+time(e.end)),node('div','topic',e.topic),node('div','venue',e.cancelled?'Cancelled':e.venue));
     block.addEventListener('click',event=>openBlock(block,event.detail===0));
     block.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();openBlock(block,true)}});
     col.append(block);
    });
   });
   $('grid').append(col);
-  const total=node('div',''),minutes=items.reduce((a,e)=>a+e.end-e.start,0);
+  const total=node('div',''),minutes=items.filter(e=>!e.cancelled).reduce((a,e)=>a+e.end-e.start,0);
   const badge=node('span','hours-badge',hours(minutes));
   badge.title=hours(minutes)+' planned';
   total.append(badge);$('totals').append(total);
